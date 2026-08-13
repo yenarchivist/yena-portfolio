@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Screensaver</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;300;400;700;900&display=swap');
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #0a0a0f;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      color: #fff;
+    }
+
+    /* ===== 배경 입자 캔버스 ===== */
+    #particle-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ===== 그라데이션 오버레이 ===== */
+    .gradient-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(120, 80, 200, 0.15) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(60, 150, 220, 0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 80%, rgba(200, 80, 120, 0.08) 0%, transparent 50%);
+      animation: gradientPulse 12s ease-in-out infinite;
+    }
+
+    @keyframes gradientPulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    /* ===== 메인 슬라이드 컨테이너 ===== */
+    .stage {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    /* ===== 이미지 레이어 (Ken Burns 효과) ===== */
+    .image-layer {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .image-layer img {
+      width: 110%;
+      height: 110%;
+      object-fit: cover;
+      position: absolute;
+      top: -5%; left: -5%;
+      opacity: 0;
+      transition: opacity 2s ease;
+      filter: brightness(0.35) saturate(1.2);
+    }
+
+    .image-layer img.active {
+      opacity: 1;
+      animation: kenBurns 20s ease-in-out infinite alternate;
+    }
+
+    @keyframes kenBurns {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.12) translate(-2%, -1%); }
+    }
+
+    /* ===== 텍스트 슬라이드 ===== */
+    .text-slide {
+      position: absolute;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(40px);
+      transition: none;
+      z-index: 10;
+      max-width: 900px;
+      padding: 0 40px;
+    }
+
+    .text-slide.active {
+      animation: textIn 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .text-slide.exit {
+      animation: textOut 0.8s cubic-bezier(0.64, 0, 0.78, 0) forwards;
+    }
+
+    @keyframes textIn {
+      0% { opacity: 0; transform: translateY(40px) scale(0.95); filter: blur(8px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes textOut {
+      0% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      100% { opacity: 0; transform: translateY(-30px) scale(1.02); filter: blur(6px); }
+    }
+
+    /* 슬라이드별 스타일 변형 */
+    .text-slide .label {
+      font-size: 0.9rem;
+      font-weight: 300;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 24px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.3s ease forwards;
+    }
+
+    .text-slide .main-text {
+      font-size: 3.2rem;
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.5s ease forwards;
+    }
+
+    .text-slide .sub-text {
+      font-size: 1.2rem;
+      font-weight: 300;
+      line-height: 1.7;
+      color: rgba(255,255,255,0.7);
+      opacity: 0;
+      animation: fadeUp 0.8s 0.7s ease forwards;
+    }
+
+    /* 비전 슬라이드 (피날레) */
+    .text-slide.vision .label {
+      color: rgba(180, 160, 255, 0.7);
+      letter-spacing: 0.6em;
+    }
+
+    .text-slide.vision .main-text {
+      font-size: 4rem;
+      background: linear-gradient(135deg, #fff 0%, #c0b0ff 50%, #fff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+    }
+
+    .text-slide.vision .glow-line {
+      width: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(180,160,255,0.6), transparent);
+      margin: 30px auto;
+      animation: lineExpand 1.5s 1s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes lineExpand {
+      from { width: 0; }
+      to { width: 200px; }
+    }
+
+    /* 빛나는 오라 (비전 전용) */
+    .vision-aura {
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(140,100,255,0.15) 0%, transparent 70%);
+      animation: auraPulse 4s ease-in-out infinite;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    @keyframes auraPulse {
+      0%, 100% { transform: scale(1); opacity: 0.5; }
+      50% { transform: scale(1.2); opacity: 0.8; }
+    }
+
+    /* ===== 프로그레스 바 ===== */
+    .progress-bar {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+      z-index: 20;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(180,160,255,0.6));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* ===== 네비게이션 인디케이터 ===== */
+    .indicators {
+      position: fixed;
+      right: 40px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .indicator {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      transition: all 0.5s ease;
+    }
+
+    .indicator.active {
+      background: rgba(255,255,255,0.8);
+      box-shadow: 0 0 10px rgba(180,160,255,0.5);
+      transform: scale(1.3);
+    }
+
+    /* ===== 반응형 ===== */
+    @media (max-width: 768px) {
+      .text-slide .main-text { font-size: 2rem; }
+      .text-slide .sub-text { font-size: 1rem; }
+      .text-slide.vision .main-text { font-size: 2.5rem; }
+    }
+
+    /* 오프닝 로고 */
+    .opening-logo {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 100;
+      background: #0a0a0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      transition: opacity 1.5s ease, visibility 1.5s ease;
+    }
+
+    .opening-logo.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .opening-logo .logo-mark {
+      font-size: 1rem;
+      letter-spacing: 1em;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 20px;
+      animation: fadeUp 1s ease forwards;
+    }
+
+    .opening-logo .logo-text {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: 0.3em;
+      animation: fadeUp 1s 0.5s ease forwards;
+      opacity: 0;
+    }
+
+    .opening-logo .logo-line {
+      width: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(180,160,255,0.5), transparent);
+      margin-top: 30px;
+      animation: lineExpand 1.5s 1s ease forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 오프닝 로고 -->
+  <div class="opening-logo" id="opening">
+    <div class="logo-mark">COMPANY</div>
+    <div class="logo-text">TECHNOVA</div>
+    <div class="logo-line"></div>
+  </div>
+
+  <!-- 배경 효과 -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="gradient-overlay"></div>
+
+  <!-- 이미지 레이어 -->
+  <div class="image-layer" id="imageLayer">
+    <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1920&q=80" data-index="0" alt="">
+    <img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1920&q=80" data-index="1" alt="">
+    <img src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1920&q=80" data-index="2" alt="">
+    <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=1920&q=80" data-index="3" alt="">
+    <img src="https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=1920&q=80" data-index="4" alt="">
+  </div>
+
+  <!-- 메인 스테이지 -->
+  <div class="stage" id="stage">
+
+    <!-- 슬라이드 1: 혁신 -->
+    <div class="text-slide" data-index="0">
+      <div class="label">Innovation</div>
+      <div class="main-text">끊임없는 질문이<br>만드는 새로운 답</div>
+      <div class="sub-text">우리는 '왜?'라는 질문에서 시작합니다<br>그리고 '그래서?'라는 답을 찾아냅니다</div>
+    </div>
+
+    <!-- 슬라이드 2: 사람 -->
+    <div class="text-slide" data-index="1">
+      <div class="label">People</div>
+      <div class="main-text">기술의 중심에는<br>항상 사람이 있습니다</div>
+      <div class="sub-text">코드보다 중요한 것은 코드를 만드는 마음가짐<br>데이터보다 값진 것은 데이터 너머의 삶입니다</div>
+    </div>
+
+    <!-- 슬라이드 3: 도전 -->
+    <div class="text-slide" data-index="2">
+      <div class="label">Challenge</div>
+      <div class="main-text">불가능은<br>아직 못 본 가능성입니다</div>
+      <div class="sub-text">매일 아침 우리는 '될까?'라고 묻고<br>매일 저녁 '됐다'고 말합니다</div>
+    </div>
+
+    <!-- 슬라이드 4: 연결 -->
+    <div class="text-slide" data-index="3">
+      <div class="label">Connection</div>
+      <div class="main-text">혼자 가면 빠르지만<br>함께 가면 멀리 갑니다</div>
+      <div class="sub-text">팀의 다양성이 우리의 가장 큰 자산<br>서로 다른 시선이 하나의 그림을 완성합니다</div>
+    </div>
+
+    <!-- 슬라이드 5: 비전 (피날레) -->
+    <div class="text-slide vision" data-index="4">
+      <div class="vision-aura"></div>
+      <div class="label">Our Vision</div>
+      <div class="main-text">기술로 세상을<br>더 인간답게</div>
+      <div class="glow-line"></div>
+      <div class="sub-text">TECHNOVA는 기술과 인간을 잇는 다리가 되겠습니다<br>2026년, 우리는 이 비전을 현실로 만듭니다</div>
+    </div>
+
+  </div>
+
+  <!-- 인디케이터 -->
+  <div class="indicators" id="indicators"></div>
+
+  <!-- 프로그레스 바 -->
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress"></div>
+  </div>
+
+  <script>
+    // ===== 입자 효과 =====
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 0.5;
+        this.speedX = (Math.random() - 0.5) * 0.3;
+        this.speedY = (Math.random() - 0.5) * 0.3;
+        this.opacity = Math.random() * 0.5 + 0.1;
+        this.fadeSpeed = Math.random() * 0.005 + 0.002;
+        this.fading = Math.random() > 0.5;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+          this.reset();
+        }
+        if (this.fading) {
+          this.opacity -= this.fadeSpeed;
+          if (this.opacity <= 0.05) this.fading = false;
+        } else {
+          this.opacity += this.fadeSpeed;
+          if (this.opacity >= 0.6) this.fading = true;
+        }
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(200, 200, 255, ${this.opacity})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // ===== 슬라이드 시스템 =====
+    const slides = document.querySelectorAll('.text-slide');
+    const images = document.querySelectorAll('.image-layer img');
+    const indicatorsContainer = document.getElementById('indicators');
+    const progressBar = document.getElementById('progress');
+    const totalSlides = slides.length;
+    let current = 0;
+    let interval = null;
+    const SLIDE_DURATION = 6000; // 6초
+
+    // 인디케이터 생성
+    slides.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'indicator' + (i === 0 ? ' active' : '');
+      indicatorsContainer.appendChild(dot);
+    });
+    const indicators = document.querySelectorAll('.indicator');
+
+    function showSlide(index) {
+      // 이미지 전환
+      images.forEach((img, i) => {
+        img.classList.toggle('active', i === index);
+      });
+
+      // 텍스트 전환
+      slides.forEach((slide, i) => {
+        slide.classList.remove('active', 'exit');
+        if (i === index) {
+          slide.classList.add('active');
+        } else if (i === current) {
+          slide.classList.add('exit');
+        }
+      });
+
+      // 인디케이터
+      indicators.forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+      });
+
+      // 프로그레스
+      progressBar.style.width = `${((index + 1) / totalSlides) * 100}%`;
+
+      current = index;
+    }
+
+    function nextSlide() {
+      const next = (current + 1) % totalSlides;
+      showSlide(next);
+    }
+
+    // 오프닝 → 슬라이드 시작
+    setTimeout(() => {
+      document.getElementById('opening').classList.add('hidden');
+      showSlide(0);
+      interval = setInterval(nextSlide, SLIDE_DURATION);
+    }, 3000);
+
+    // 키보드/클릭 제어
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        clearInterval(interval);
+        nextSlide();
+        interval = setInterval(nextSlide, SLIDE_DURATION);
+      } else if (e.key === 'ArrowLeft') {
+        clearInterval(interval);
+        const prev = (current - 1 + totalSlides) % totalSlides;
+        showSlide(prev);
+        interval = setInterval(nextSlide, SLIDE_DURATION);
+      }
+    });
+
+    // 마우스 움직임에 따른 미세한 시차 효과 (선택적)
+    document.addEventListener('mousemove', (e) => {
+      const x = (e.clientX / window.innerWidth - 0.5) * 10;
+      const y = (e.clientY / window.innerHeight - 0.5) * 10;
+      document.getElementById('stage').style.transform = `translate(${x}px, ${y}px)`;
+    });
+
+  </script>
+</body>
+</html>

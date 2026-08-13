@@ -1,1 +1,8 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-background: #f7f4ee;
+  --color-foreground: #171310;
+  --color-accent: #a8492b;
+  --font-serif: var(--font-newsreader);
+}
